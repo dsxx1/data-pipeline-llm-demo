@@ -1,0 +1,44 @@
+# Семантический слой — каталог метрик (синтетическое демо).
+# Это то, что читает бот/LLM, чтобы НЕ выдумывать формулы и источники, а брать их отсюда.
+# В боевом проекте здесь же — грабли (pitfalls) и контрольные числа для сверки.
+
+meta:
+  domain: "Демо-магазин (розница), синтетические данные"
+  grain_common: [region, category, month]
+
+metrics:
+
+  - key: revenue
+    name: Выручка
+    unit: "руб."
+    sql: "SUM(revenue)"                       # revenue = qty * price
+    grain: [region, category, month]
+    sources: [order_items.price, order_items.qty, orders.status]
+    pitfalls:
+      - "деньги в DECIMAL, не float"
+      - "только status='completed' — отменённые/pending завышают выручку"
+
+  - key: units
+    name: Продано штук
+    unit: "шт."
+    sql: "SUM(qty)"
+    grain: [region, category, month]
+    sources: [order_items.qty]
+
+  - key: margin
+    name: Маржа
+    unit: "руб."
+    sql: "SUM(margin)"                        # margin = qty * (price - cost)
+    grain: [region, category, month]
+    sources: [order_items.price, products.cost]
+    pitfalls:
+      - "себестоимость берём из products.cost на момент продажи"
+
+  - key: avg_check
+    name: Средний чек
+    unit: "руб."
+    sql: "SUM(revenue) / COUNT(DISTINCT order_id)"
+    grain: [region, category, month]
+    sources: [order_items, orders.order_id]
+    pitfalls:
+      - "делим на COUNT(DISTINCT order_id), не на число позиций"
